@@ -1,6 +1,7 @@
 package dev.spotifybridge
 
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 
 object Protocol {
@@ -82,6 +83,17 @@ object Msg {
             .put("mime", "image/jpeg")
             .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
             .toString()
+
+    fun lyrics(l: Lyrics): String {
+        val arr = JSONArray()
+        for (line in l.lines) arr.put(JSONObject().put("t", line.t).put("text", line.text))
+        return base("lyrics")
+            .put("trackId", l.trackId)
+            .put("status", l.status)
+            .put("source", "lrclib")
+            .put("lines", arr)
+            .toString()
+    }
 
     fun commandAck(id: String, error: String?): String {
         val o = base("command_ack").put("id", id).put("ok", error == null)

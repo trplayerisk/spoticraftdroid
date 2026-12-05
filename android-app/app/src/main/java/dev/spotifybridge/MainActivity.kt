@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
@@ -18,11 +20,20 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var tokenView: TextView
+    private lateinit var live: TextView
     private val onChange: () -> Unit = { refresh() }
+    private val ui = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            tick()
+            ui.postDelayed(this, 300)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +47,12 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextIsSelectable(true)
         }
+        live = TextView(this).apply {
+            textSize = 15f
+            setPadding(0, pad / 2, 0, pad / 2)
+        }
         root.addView(status)
+        root.addView(live)
         root.addView(tokenView)
 
         fun button(label: String, onClick: () -> Unit) {
@@ -76,6 +92,7 @@ class MainActivity : Activity() {
         super.onStart()
         BridgeStatus.addListener(onChange)
         refresh()
+        ui.post(ticker)
     }
 
     override fun onResume() {
@@ -85,6 +102,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         BridgeStatus.removeListener(onChange)
+        ui.removeCallbacks(ticker)
         super.onStop()
     }
 
@@ -111,5 +129,39 @@ class MainActivity : Activity() {
             BridgeStatus.lastError?.let { appendLine("Hata: $it") }
         }
         tokenView.text = "Token:\n" + TokenStore.get(this)
+    }
+
+    /** Canlı kısım: süre/konum ve o an okunan söz satırı (modun göreceğiyle aynı hesap). */
+    private fun tick() {
+        val t = BridgeStatus.track
+        val p = BridgeStatus.playback
+        if (t == null || p == null || p.state == "none") {
+            live.text = "Çalan şarkı yok"
+            return
+        }
+        val now = System.currentTimeMillis()
+        val raw = if (p.positionMs < 0) -1L else p.positionMs + ((now - p.timestampMs) * p.speed).toLong()
+        val pos = if (raw < 0) -1L else if (t.durationMs > 0) raw.coerceIn(0L, t.durationMs) else raw
+
+        val l = BridgeStatus.lyrics
+        val lyricText = when {
+            l == null -> "aranıyor…"
+            l.status == "synced" -> {
+                val i = l.indexAt(pos)
+                "senkron (${l.lines.size} satır)\n" + if (i >= 0) l.lines[i].text.ifBlank { "♪" } else "—"
+            }
+            l.status == "plain" -> "yalnızca düz metin var (senkron yok)"
+            l.status == "instrumental" -> "enstrümantal"
+            l.status == "none" -> "bulunamadı"
+            else -> "alınamadı (internet?)"
+        }
+        live.text = "${t.title}\n${t.artist} · ${t.album}\n" +
+            "${fmt(pos)} / ${fmt(t.durationMs)}  (${p.state})\nSöz: $lyricText"
+    }
+
+    private fun fmt(ms: Long): String {
+        if (ms < 0) return "?:??"
+        val s = ms / 1000
+        return String.format(Locale.US, "%d:%02d", s / 60, s % 60)
     }
 }

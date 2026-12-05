@@ -31,6 +31,8 @@ Her mesaj UTF-8 JSON ve `{"v":1,"type":"..."}` ile başlar. Bilinmeyen alanlar y
 {"v":1,"type":"track_update","track":{...},"playback":{...}}       // şarkı değişti (track null olabilir)
 {"v":1,"type":"playback_update","trackId":"...","playback":{...}}   // durum/konum değişti
 {"v":1,"type":"art","trackId":"...","mime":"image/jpeg","data":"<base64>"}
+{"v":1,"type":"lyrics","trackId":"...","status":"synced","source":"lrclib",
+ "lines":[{"t":12340,"text":"ilk satır"},{"t":15800,"text":""},{"t":18020,"text":"ikinci satır"}]}
 {"v":1,"type":"command_ack","id":"c1","ok":true}
 {"v":1,"type":"command_ack","id":"c2","ok":false,"error":"no_session"}
 {"v":1,"type":"pong","t":123}
@@ -45,6 +47,16 @@ Sunucu konumu sürekli yayınlamaz. Mod şu anki konumu kendisi hesaplar (aynı 
     pos = clamp(pos, 0, durationMs)
 
 `positionMs = -1` konumun bilinmediği anlamına gelir.
+
+## Şarkı sözleri (`lyrics`)
+Android uygulaması sözleri LRCLIB'den çeker; mod yalnızca gösterir. Her şarkı için bir kez, bulunduğunda gelir
+(şarkı değişiminden 0.2–3 sn sonra). Yeni bağlanan istemciye, söz önbellekteyse `state`'ten hemen sonra yollanır.
+- `status`: `synced` (satırlarda `t` = ms) | `plain` (düz metin, `t` = -1) | `instrumental` | `none` (bulunamadı) | `error` (ağ hatası, sonraki şarkıda yeniden denenir)
+- `text` boş olabilir: enstrümantal ara, ekrandaki sözü temizle.
+- **Şu anki satır:** `t <= pos` koşulunu sağlayan son satır (`pos` yukarıdaki formülle hesaplanır). Satırlar `t`'ye göre sıralı gelir.
+- `trackId` şu anki şarkıyla eşleşmiyorsa mesajı yok say.
+- Süre farkı ±3 sn'den büyük sürümler alınmaz (senkron kayar).
+- Kelime düzeyinde senkron yok, yalnızca satır düzeyinde.
 
 ## Hata kodları
 `bad_json`, `unauthorized`, `bad_token`, `unsupported_version`, `unknown_type`, `unknown_action`,

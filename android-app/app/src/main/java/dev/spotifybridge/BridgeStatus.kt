@@ -9,6 +9,9 @@ object BridgeStatus {
     @Volatile var running = false
     @Volatile var clientCount = 0
     @Volatile var trackLabel = "—"
+    @Volatile var track: TrackInfo? = null
+    @Volatile var playback: PlaybackInfo? = null
+    @Volatile var lyrics: Lyrics? = null // null = aranıyor / şarkı yok
     @Volatile var lastError: String? = null
 
     private val main = Handler(Looper.getMainLooper())

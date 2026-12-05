@@ -16,6 +16,7 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
 
     @Volatile private var server: BridgeServer? = null
     @Volatile private var tracker: MediaTracker? = null
+    @Volatile private var lyricsRepo: LyricsRepository? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,8 +34,10 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
 
     override fun onDestroy() {
         tracker?.stop()
+        lyricsRepo?.shutdown()
         server?.shutdown()
         tracker = null
+        lyricsRepo = null
         server = null
         BridgeStatus.running = false
         BridgeStatus.clientCount = 0
@@ -43,6 +46,7 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
     }
 
     private fun startBridge() {
+        lyricsRepo = LyricsRepository { l -> onLyrics(l) }
         val s = BridgeServer(Protocol.DEFAULT_PORT, TokenStore.get(this), this)
         server = s
         s.start()
@@ -77,12 +81,25 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
 
     override fun onTrackChanged(track: TrackInfo?, playback: PlaybackInfo) {
         BridgeStatus.trackLabel = track?.let { "${it.artist} — ${it.title}" } ?: "—"
+        BridgeStatus.track = track
+        BridgeStatus.playback = playback
+        BridgeStatus.lyrics = null
         BridgeStatus.changed()
         server?.sendToAuthed(Msg.trackUpdate(track, playback))
+        if (track != null) lyricsRepo?.request(track) // sonuç onLyrics ile gelir
     }
 
     override fun onPlaybackChanged(trackId: String?, playback: PlaybackInfo) {
+        BridgeStatus.playback = playback
         server?.sendToAuthed(Msg.playbackUpdate(trackId, playback))
+    }
+
+    private fun onLyrics(l: Lyrics) {
+        if (BridgeStatus.track?.id == l.trackId) {
+            BridgeStatus.lyrics = l
+            BridgeStatus.changed()
+        }
+        server?.sendToAuthed(Msg.lyrics(l))
     }
 
     override fun onArt(trackId: String, jpeg: ByteArray) {
@@ -114,6 +131,7 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
             val s = server ?: return@snapshot
             s.safeSend(conn, Msg.state(track, playback))
             if (track != null && art != null) s.safeSend(conn, Msg.art(track.id, art))
+            if (track != null) lyricsRepo?.cached(track.id)?.let { s.safeSend(conn, Msg.lyrics(it)) }
         }
     }
 
