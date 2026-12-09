@@ -102,8 +102,8 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
         server?.sendToAuthed(Msg.lyrics(l))
     }
 
-    override fun onArt(trackId: String, jpeg: ByteArray) {
-        server?.sendToAuthed(Msg.art(trackId, jpeg))
+    override fun onArt(trackId: String, png: ByteArray, accent: Int) {
+        server?.sendToAuthed(Msg.art(trackId, png, accent))
     }
 
     // ---- BridgeServer.Callbacks (sunucu thread'leri) ----
@@ -127,10 +127,10 @@ class BridgeService : Service(), MediaTracker.Listener, BridgeServer.Callbacks {
             server?.safeSend(conn, Msg.error("bridge_not_ready", "Medya izleyici hazır değil"))
             return
         }
-        t.snapshot { track, playback, art ->
+        t.snapshot { track, playback, art, accent ->
             val s = server ?: return@snapshot
             s.safeSend(conn, Msg.state(track, playback))
-            if (track != null && art != null) s.safeSend(conn, Msg.art(track.id, art))
+            if (track != null && art != null) s.safeSend(conn, Msg.art(track.id, art, accent))
             if (track != null) lyricsRepo?.cached(track.id)?.let { s.safeSend(conn, Msg.lyrics(it)) }
         }
     }

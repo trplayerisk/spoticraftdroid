@@ -3,6 +3,7 @@ package dev.spotifybridge
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -24,7 +25,7 @@ class MediaTracker(
     interface Listener {
         fun onTrackChanged(track: TrackInfo?, playback: PlaybackInfo)
         fun onPlaybackChanged(trackId: String?, playback: PlaybackInfo)
-        fun onArt(trackId: String, jpeg: ByteArray)
+        fun onArt(trackId: String, png: ByteArray, accent: Int)
     }
 
     private val thread = HandlerThread("bridge-media").apply { start() }
@@ -37,7 +38,8 @@ class MediaTracker(
     private var lastTrack: TrackInfo? = null
     private var lastPlayback: PlaybackInfo? = null
     private var artTrackId: String? = null
-    private var artJpeg: ByteArray? = null
+    private var artPng: ByteArray? = null
+    private var artAccent: Int = 0x8A5CF6
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
         attach(list.orEmpty())
@@ -78,13 +80,13 @@ class MediaTracker(
     }
 
     /** O anki durumun taze bir görüntüsünü ister (yeni bağlanan istemci için). */
-    fun snapshot(cb: (TrackInfo?, PlaybackInfo, ByteArray?) -> Unit) {
+    fun snapshot(cb: (TrackInfo?, PlaybackInfo, ByteArray?, Int) -> Unit) {
         handler.post {
             val c = controller
             val track = readTrack(c?.metadata)
             val playback = readPlayback(c?.playbackState)
-            val art = if (track != null && track.id == artTrackId) artJpeg else null
-            cb(track, playback, art)
+            val art = if (track != null && track.id == artTrackId) artPng else null
+            cb(track, playback, art, artAccent)
         }
     }
 
@@ -222,14 +224,17 @@ class MediaTracker(
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             ?: return
-        val jpeg = encodeJpeg(bmp) ?: return
+        val png = encodePng(bmp) ?: return
+        val accent = accentOf(bmp)
         artTrackId = trackId
-        artJpeg = jpeg
-        listener.onArt(trackId, jpeg)
+        artPng = png
+        artAccent = accent
+        listener.onArt(trackId, png, accent)
     }
 
-    private fun encodeJpeg(src: Bitmap): ByteArray? = try {
-        val maxSide = 512
+    /** Mod PNG'yi her sürümde güvenle okur; 256 px albüm kapağı için yeterli ve küçük. */
+    private fun encodePng(src: Bitmap): ByteArray? = try {
+        val maxSide = 256
         val longest = maxOf(src.width, src.height)
         val bmp = if (longest > maxSide) {
             val s = maxSide.toFloat() / longest
@@ -243,10 +248,48 @@ class MediaTracker(
             src
         }
         ByteArrayOutputStream().use { out ->
-            bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
             out.toByteArray()
         }
     } catch (e: Exception) {
         null
+    }
+
+    /** Doygun ve parlak pikselleri öne çıkaran ağırlıklı ortalama; moda vurgu rengi (0xRRGGBB). */
+    private fun accentOf(src: Bitmap): Int = try {
+        val n = 24
+        val small = Bitmap.createScaledBitmap(src, n, n, true)
+        var r = 0.0
+        var g = 0.0
+        var b = 0.0
+        var wsum = 0.0
+        for (y in 0 until n) {
+            for (x in 0 until n) {
+                val c = small.getPixel(x, y)
+                val cr = Color.red(c)
+                val cg = Color.green(c)
+                val cb = Color.blue(c)
+                val mx = maxOf(cr, cg, cb)
+                val mn = minOf(cr, cg, cb)
+                val sat = if (mx == 0) 0.0 else (mx - mn) / mx.toDouble()
+                val w = sat * sat * (mx / 255.0) + 0.02
+                r += cr * w
+                g += cg * w
+                b += cb * w
+                wsum += w
+            }
+        }
+        var rr = (r / wsum).toInt()
+        var gg = (g / wsum).toInt()
+        var bb = (b / wsum).toInt()
+        // Koyu kapaklarda da okunur olsun: en parlak kanalı 230'a çek.
+        val top = maxOf(rr, gg, bb).coerceAtLeast(1)
+        val k = 230.0 / top
+        rr = minOf(255, (rr * k).toInt())
+        gg = minOf(255, (gg * k).toInt())
+        bb = minOf(255, (bb * k).toInt())
+        (rr shl 16) or (gg shl 8) or bb
+    } catch (e: Exception) {
+        0x8A5CF6
     }
 }

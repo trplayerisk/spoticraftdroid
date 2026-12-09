@@ -77,11 +77,12 @@ object Msg {
     fun playbackUpdate(trackId: String?, p: PlaybackInfo): String =
         base("playback_update").put("trackId", trackId ?: JSONObject.NULL).put("playback", playbackJson(p)).toString()
 
-    fun art(trackId: String, jpeg: ByteArray): String =
+    fun art(trackId: String, png: ByteArray, accent: Int): String =
         base("art")
             .put("trackId", trackId)
-            .put("mime", "image/jpeg")
-            .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+            .put("mime", "image/png")
+            .put("accent", accent) // 0xRRGGBB: kapaktan hesaplanan vurgu rengi
+            .put("data", Base64.encodeToString(png, Base64.NO_WRAP))
             .toString()
 
     fun lyrics(l: Lyrics): String {

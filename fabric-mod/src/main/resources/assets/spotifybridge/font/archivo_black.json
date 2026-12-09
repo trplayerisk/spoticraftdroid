@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "spotifybridge:archivo_black.ttf",
+      "shift": [0.0, 0.0],
+      "size": 12.0,
+      "oversample": 6.0
+    }
+  ]
+}

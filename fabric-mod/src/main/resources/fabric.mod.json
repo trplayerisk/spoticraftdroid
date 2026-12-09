@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "spotifybridge",
+  "version": "${version}",
+  "name": "Spotify Bridge",
+  "description": "Android köprü uygulamasından gelen şarkı bilgisini ve senkron sözleri gösterir: HUD kartı ve dünyada havada uçan sözler.",
+  "authors": ["Spotify Bridge"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.spotifybridge.mod.SpotifyBridgeClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

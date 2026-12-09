@@ -30,7 +30,7 @@ Her mesaj UTF-8 JSON ve `{"v":1,"type":"..."}` ile başlar. Bilinmeyen alanlar y
 
 {"v":1,"type":"track_update","track":{...},"playback":{...}}       // şarkı değişti (track null olabilir)
 {"v":1,"type":"playback_update","trackId":"...","playback":{...}}   // durum/konum değişti
-{"v":1,"type":"art","trackId":"...","mime":"image/jpeg","data":"<base64>"}
+{"v":1,"type":"art","trackId":"...","mime":"image/png","accent":9132278,"data":"<base64>"}
 {"v":1,"type":"lyrics","trackId":"...","status":"synced","source":"lrclib",
  "lines":[{"t":12340,"text":"ilk satır"},{"t":15800,"text":""},{"t":18020,"text":"ikinci satır"}]}
 {"v":1,"type":"command_ack","id":"c1","ok":true}
@@ -67,5 +67,5 @@ Android uygulaması sözleri LRCLIB'den çeker; mod yalnızca gösterir. Her şa
 
 ## Notlar
 - `track.id`: Spotify `MEDIA_ID` verirse o, vermezse `başlık|sanatçı|albüm`.
-- Albüm kapağı ayrı `art` mesajıdır (en uzun kenar ≤ 512 px, JPEG). Her şarkı için bir kez, kapak geç gelirse sonradan gönderilir.
+- Albüm kapağı ayrı `art` mesajıdır (en uzun kenar ≤ 256 px, **PNG**). `accent` kapaktan hesaplanan vurgu rengidir (0xRRGGBB, tamsayı). Her şarkı için bir kez, kapak geç gelirse sonradan gönderilir.
 - Şarkı sözleri bu protokolün parçası değil; LRCLIB sorgusu için `title`, `artist`, `album`, `durationMs` yeterli.
