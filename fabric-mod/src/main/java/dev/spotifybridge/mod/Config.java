@@ -12,29 +12,29 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** config/spotifybridge.json. Oyun içinden /sbridge komutlarıyla da değiştirilebilir. */
+/** config/spotifybridge.json: bağlantı ayarları + görünüm ayarları (Visual) + özel profil slotları. */
 public final class Config {
     public String token = "";
     public int port = 38765;
     public boolean autoConnect = true;
-
-    /** off | card | pill | both */
-    public String hud = "both";
-    public boolean worldLyrics = true;
-    /** auto | scatter | stack */
-    public String layout = "auto";
-    public double scale = 1.0;
-    public double distance = 9.0;
-    public boolean seeThrough = true;
-    public boolean glow = true;
-    public boolean uppercase = true;
-    /** Pozitif değer sözleri erkene alır, negatif geciktirir. */
+    /** Uygulamadan gelen profil/dil mesajlarını uygula (Bölüm 5'te kullanılacak). */
+    public boolean syncFromApp = false;
+    /** "tr" veya "en". */
+    public String language = defaultLanguage();
+    /** Sözlerin zamanlaması: pozitif değer sözleri erkene alır. */
     public int offsetMs = 0;
-    /** "ad_alani:font" veya "ad_alani:font|bold|italic". Kendi fontunu resource pack ile ekleyebilirsin. */
+    /** Son uygulanan profilin adı ("custom" = elle değiştirilmiş). */
+    public String profile = "custom";
+    public Visual v = new Visual();
+    /** Kullanıcının kendi kaydettiği 3 profil (boş slot = null). */
+    public Visual[] slots = new Visual[3];
+    /** "ad_alani:font" veya "ad_alani:font|bold|italic". Karışık modda bunlardan rastgele seçilir. */
     public List<String> fonts = defaultFonts();
 
     private static Config instance;
+    private static volatile int layoutRev;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public static List<String> defaultFonts() {
@@ -48,9 +48,25 @@ public final class Config {
         ));
     }
 
+    public static String defaultLanguage() {
+        return Locale.getDefault().getLanguage().equals("tr") ? "tr" : "en";
+    }
+
     public static synchronized Config get() {
-        if (instance == null) instance = load();
+        if (instance == null) {
+            instance = load();
+            Lang.set(instance.language);
+        }
         return instance;
+    }
+
+    /** Yerleşimi etkileyen bir ayar değişti: kelime planları yeniden kurulsun. */
+    public static void touchLayout() {
+        layoutRev++;
+    }
+
+    public static int layoutRev() {
+        return layoutRev;
     }
 
     private static Path file() {
@@ -83,13 +99,38 @@ public final class Config {
         }
     }
 
+    /** Görünüm ayarlarını verilen profille değiştirir. */
+    public synchronized void applyVisual(Visual nv, String name) {
+        v = nv.copy().clamp();
+        profile = name;
+        touchLayout();
+        save();
+    }
+
+    public synchronized void resetVisual() {
+        applyVisual(new Visual(), "custom");
+    }
+
+    public synchronized void setLanguage(String lang) {
+        language = "tr".equalsIgnoreCase(lang) ? "tr" : "en";
+        Lang.set(language);
+        save();
+    }
+
     private void sanitize() {
         if (token == null) token = "";
-        if (hud == null) hud = "both";
-        if (layout == null) layout = "auto";
-        if (fonts == null || fonts.isEmpty()) fonts = defaultFonts();
-        scale = Math.max(0.3, Math.min(4.0, scale));
-        distance = Math.max(3.0, Math.min(40.0, distance));
         if (port < 1 || port > 65535) port = 38765;
+        if (v == null) v = new Visual();
+        v.clamp();
+        if (slots == null || slots.length != 3) {
+            Visual[] n = new Visual[3];
+            if (slots != null) System.arraycopy(slots, 0, n, 0, Math.min(3, slots.length));
+            slots = n;
+        }
+        for (Visual s : slots) if (s != null) s.clamp();
+        if (fonts == null || fonts.isEmpty()) fonts = defaultFonts();
+        if (language == null || !(language.equals("tr") || language.equals("en"))) language = defaultLanguage();
+        if (profile == null) profile = "custom";
+        offsetMs = Math.max(-5000, Math.min(5000, offsetMs));
     }
 }

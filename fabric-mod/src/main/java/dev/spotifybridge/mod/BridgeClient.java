@@ -49,7 +49,7 @@ public final class BridgeClient {
         cancelRetry();
         closeQuietly();
         BridgeState.connected = false;
-        BridgeState.status = "bağlı değil";
+        BridgeState.status("st.off");
     }
 
     /** Komutu uygulamaya yollar. Bağlı değilse false döner. */
@@ -73,17 +73,17 @@ public final class BridgeClient {
     private static void open() {
         Config cfg = Config.get();
         if (cfg.token.isBlank()) {
-            BridgeState.status = "token yok: /sbridge token <uygulamadaki token>";
+            BridgeState.status("st.notoken");
             return;
         }
         try {
             Conn c = new Conn(new URI("ws://127.0.0.1:" + cfg.port));
             c.setConnectionLostTimeout(30);
             conn = c;
-            BridgeState.status = "bağlanıyor…";
+            BridgeState.status("st.connecting");
             c.connect(); // asenkron
         } catch (Exception e) {
-            BridgeState.status = "hata: " + e.getMessage();
+            BridgeState.status("st.error", String.valueOf(e.getMessage()));
             scheduleRetry();
         }
     }
@@ -132,7 +132,7 @@ public final class BridgeClient {
             o.addProperty("client", "fabric-mod");
             o.addProperty("clientVersion", "0.1.0");
             send(o.toString());
-            BridgeState.status = "kimlik doğrulanıyor…";
+            BridgeState.status("st.auth");
         }
 
         @Override
@@ -151,10 +151,10 @@ public final class BridgeClient {
             }
             BridgeState.connected = false;
             if (fatal) {
-                BridgeState.status = "kimlik reddedildi, /sbridge token ile düzelt";
+                BridgeState.status("st.rejected");
                 return;
             }
-            BridgeState.status = "bağlantı koptu, yeniden denenecek";
+            BridgeState.status("st.lost");
             scheduleRetry();
         }
 
@@ -164,6 +164,41 @@ public final class BridgeClient {
         }
     }
 
+    // ---- bağlantı testi: sunucuya ping, cevabın süresini ölç ----
+
+    private static volatile long testStartNs;
+
+    /** Uygulamaya ping yollar; sonuç BridgeState.testResult içinde görünür. */
+    public static synchronized void test() {
+        Conn c = conn;
+        if (c == null || !BridgeState.connected) {
+            BridgeState.testResult = Lang.t("test.off");
+            return;
+        }
+        testStartNs = System.nanoTime();
+        BridgeState.testResult = Lang.t("test.wait");
+        JsonObject o = base("ping");
+        o.addProperty("t", testStartNs);
+        try {
+            c.send(o.toString());
+        } catch (Exception e) {
+            BridgeState.testResult = Lang.t("test.off");
+            return;
+        }
+        final long mark = testStartNs;
+        EXEC.schedule(() -> {
+            if (testStartNs == mark && BridgeState.testResult.equals(Lang.t("test.wait"))) {
+                BridgeState.testResult = Lang.t("test.timeout");
+            }
+        }, 3, TimeUnit.SECONDS);
+    }
+
+    private static void onPong(long t) {
+        if (t != testStartNs) return;
+        long ms = (System.nanoTime() - t) / 1_000_000L;
+        BridgeState.testResult = Lang.f("test.ok", ms);
+    }
+
     // ---- mesaj işleme ----
 
     private static void handle(Conn c, String msg) {
@@ -171,7 +206,7 @@ public final class BridgeClient {
         switch (str(o, "type")) {
             case "hello_ok" -> {
                 BridgeState.connected = true;
-                BridgeState.status = "bağlandı";
+                BridgeState.status("st.connected");
                 attempt = 0;
             }
             case "state", "track_update" -> {
@@ -179,11 +214,17 @@ public final class BridgeClient {
                 applyPlayback(o.get("playback"));
             }
             case "playback_update" -> applyPlayback(o.get("playback"));
+            case "ping" -> {
+                JsonObject pong = base("pong");
+                pong.addProperty("t", lng(o, "t"));
+                c.send(pong.toString());
+            }
+            case "pong" -> onPong(lng(o, "t"));
             case "art" -> applyArt(o);
             case "lyrics" -> applyLyrics(o);
             case "error" -> {
                 String code = str(o, "code");
-                BridgeState.status = "sunucu hatası: " + code;
+                BridgeState.status("st.server", code);
                 if (code.equals("bad_token") || code.equals("unsupported_version")) c.fatal = true;
             }
             default -> {
@@ -194,41 +235,41 @@ public final class BridgeClient {
 
     private static void applyTrack(JsonElement te) {
         if (te == null || !te.isJsonObject()) {
-            BridgeState.track = null;
-            BridgeState.lyrics = null;
+            BridgeState.realTrack = null;
+            BridgeState.realLyrics = null;
             ArtTexture.clear();
             return;
         }
         JsonObject t = te.getAsJsonObject();
         Models.Track nt = new Models.Track(str(t, "id"), str(t, "title"), str(t, "artist"),
             str(t, "album"), lng(t, "durationMs"));
-        Models.Track old = BridgeState.track;
+        Models.Track old = BridgeState.realTrack;
         if (old == null || !old.id().equals(nt.id())) {
-            BridgeState.lyrics = null;
+            BridgeState.realLyrics = null;
             ArtTexture.clear();
         }
-        BridgeState.track = nt;
+        BridgeState.realTrack = nt;
     }
 
     private static void applyPlayback(JsonElement pe) {
         if (pe == null || !pe.isJsonObject()) return;
         JsonObject p = pe.getAsJsonObject();
-        BridgeState.playback = new Models.Playback(
+        BridgeState.realPlayback = new Models.Playback(
             str(p, "state"), lng(p, "positionMs"), lng(p, "timestampMs"), dbl(p, "speed"),
             bool(p, "canSeek"), bool(p, "canNext"), bool(p, "canPrevious"));
     }
 
     private static void applyArt(JsonObject o) {
-        Models.Track t = BridgeState.track;
+        Models.Track t = BridgeState.realTrack;
         if (t == null || !t.id().equals(str(o, "trackId"))) return;
         JsonElement acc = o.get("accent");
-        if (acc != null && acc.isJsonPrimitive()) BridgeState.accent = acc.getAsInt() & 0xFFFFFF;
+        if (acc != null && acc.isJsonPrimitive()) BridgeState.realAccent = acc.getAsInt() & 0xFFFFFF;
         byte[] png = Base64.getDecoder().decode(str(o, "data"));
         ArtTexture.update(png);
     }
 
     private static void applyLyrics(JsonObject o) {
-        Models.Track t = BridgeState.track;
+        Models.Track t = BridgeState.realTrack;
         String id = str(o, "trackId");
         if (t == null || !t.id().equals(id)) return;
         List<Models.Line> lines = new ArrayList<>();
@@ -241,7 +282,7 @@ public final class BridgeClient {
                 lines.add(new Models.Line(lng(l, "t"), str(l, "text")));
             }
         }
-        BridgeState.lyrics = new Models.Lyrics(id, str(o, "status"), lines);
+        BridgeState.realLyrics = new Models.Lyrics(id, str(o, "status"), lines);
     }
 
     // ---- JSON yardımcıları (alan yoksa/null ise varsayılan) ----

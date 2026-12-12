@@ -19,10 +19,26 @@ Repoya push edince `Actions > build` çalışır, iki dosya üretir:
 3. Oyunda sohbete yaz: `/sb token <kopyaladığın token>`
 4. Spotify'dan şarkı çal. `/sb status` ile durumu gör.
 
-## Mod komutları (/sb ...)
-token, connect, disconnect, status, play, pause, next, prev, seek <sn>
-hud <off|card|pill|both>, layout <auto|scatter|stack>, lyrics, glow, seethrough, caps,
-scale <x>, dist <x>, offset <ms> (+ sözü erkene alır), fonts
+## Mod komutları (/sb ...)  [menü Bölüm 3'te gelecek, o zamana kadar ayarlar komutla]
+- Bağlantı: `token <t>`, `connect`, `disconnect`, `status`, `test`
+- Kontrol: `play`, `pause`, `next`, `prev`, `seek <sn>`
+- Ayar: `set <ayar> <değer>`, `get [ayar]`, `offset <ms>`, `lang <tr|en>`, `reset`
+- Profil: `profile <minimal|rgb|cinematic|classic|1|2|3>`, `save <1-3>` (kendi profilin)
+- Önizleme: `demo [sn|off]` (gerçek bağlantıdan bağımsız örnek sözler)
+
+Örnekler:
+```
+/sb set glow true
+/sb set glowIntensity 70
+/sb set glowColorMode manual
+/sb set glowColor FF3B7A
+/sb set textColor 101018
+/sb set colorMode rgb
+/sb set border true
+/sb set backdrop dark
+/sb profile cinematic
+```
+`/sb get` bütün ayar adlarını ve değerlerini gösterir. Değerler config/spotifybridge.json dosyasına kaydedilir.
 
 ## Fontlar
 `config/spotifybridge.json` içindeki `fonts` listesi. Dahili: Poppins Bold/Bold Italic, Anton, Archivo Black

@@ -6,9 +6,13 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
-/** /sbridge (kısa: /sb) komutları. Token'ı oyun içinden girmek için. */
+/** /sb (uzun: /sbridge) komutları. Menü gelene kadar bütün ayarlar buradan yapılır. */
 final class Commands {
     private Commands() {}
 
@@ -16,7 +20,7 @@ final class Commands {
         for (String root : new String[]{"sbridge", "sb"}) {
             d.register(ClientCommandManager.literal(root)
                 .executes(c -> {
-                    reply(c.getSource(), help());
+                    reply(c.getSource(), Lang.t("c.help"));
                     return 1;
                 })
                 .then(ClientCommandManager.argument("args", StringArgumentType.greedyString())
@@ -34,122 +38,268 @@ final class Commands {
         Config cfg = Config.get();
 
         switch (cmd) {
-            case "status" -> {
-                Models.Track t = BridgeState.track;
-                Models.Lyrics l = BridgeState.lyrics;
-                reply(src, "Durum: " + BridgeState.status
-                    + (t != null ? "\nŞarkı: " + t.artist() + " — " + t.title() : "")
-                    + (l != null ? "\nSöz: " + l.status() + " (" + l.lines().size() + " satır)" : ""));
-            }
+            case "status" -> status(src);
             case "connect" -> {
                 BridgeClient.start();
-                reply(src, "Bağlanılıyor…");
+                reply(src, Lang.t("c.connecting"));
             }
             case "disconnect" -> {
                 BridgeClient.stop();
-                reply(src, "Bağlantı kapatıldı.");
+                reply(src, Lang.t("c.disconnected"));
+            }
+            case "test" -> {
+                BridgeClient.test();
+                reply(src, Lang.t("test.wait"));
             }
             case "token" -> {
                 if (arg.isEmpty()) {
-                    reply(src, "Kullanım: /sbridge token <uygulamadaki token>");
+                    reply(src, Lang.t("c.token_usage"));
                     return;
                 }
                 cfg.token = arg;
                 cfg.save();
                 BridgeClient.start();
-                reply(src, "Token kaydedildi, bağlanılıyor…");
+                reply(src, Lang.t("c.token_saved"));
             }
             case "port" -> {
                 Integer p = parseInt(arg);
                 if (p == null || p < 1 || p > 65535) {
-                    reply(src, "Kullanım: /sbridge port <1-65535>");
+                    reply(src, Lang.t("c.port_usage"));
                     return;
                 }
                 cfg.port = p;
                 cfg.save();
-                reply(src, "Port " + p + " (yeniden bağlanmak için /sbridge connect).");
+                reply(src, Lang.f("c.port_saved", p));
             }
             case "play", "pause", "toggle", "next" -> control(src, cmd, -1);
             case "prev", "previous" -> control(src, "previous", -1);
             case "seek" -> {
                 Double sec = parseDouble(arg);
                 if (sec == null || sec < 0) {
-                    reply(src, "Kullanım: /sbridge seek <saniye>");
+                    reply(src, Lang.t("c.seek_usage"));
                     return;
                 }
                 control(src, "seek", (long) (sec * 1000));
             }
-            case "hud" -> setChoice(src, arg, new String[]{"off", "card", "pill", "both"}, v -> cfg.hud = v, "hud");
-            case "layout" -> setChoice(src, arg, new String[]{"auto", "scatter", "stack"}, v -> cfg.layout = v, "layout");
-            case "lyrics" -> cfg.worldLyrics = toggle(src, arg, "Havada söz", cfg.worldLyrics, cfg);
-            case "glow" -> cfg.glow = toggle(src, arg, "Parlama", cfg.glow, cfg);
-            case "seethrough" -> cfg.seeThrough = toggle(src, arg, "Duvar ardından görünme", cfg.seeThrough, cfg);
-            case "caps" -> cfg.uppercase = toggle(src, arg, "BÜYÜK HARF", cfg.uppercase, cfg);
-            case "scale" -> {
-                Double v = parseDouble(arg);
-                if (v == null) {
-                    reply(src, "Kullanım: /sbridge scale <0.3-4>");
-                    return;
-                }
-                cfg.scale = Math.max(0.3, Math.min(4.0, v));
-                cfg.save();
-                reply(src, "Boyut: " + cfg.scale);
+            case "set" -> set(src, arg);
+            case "get" -> get(src, arg);
+            case "profile" -> profile(src, arg);
+            case "save" -> saveSlot(src, arg);
+            case "reset" -> {
+                cfg.resetVisual();
+                reply(src, Lang.t("c.reset_done"));
             }
-            case "dist" -> {
-                Double v = parseDouble(arg);
-                if (v == null) {
-                    reply(src, "Kullanım: /sbridge dist <3-40>");
+            case "demo" -> demo(src, arg);
+            case "lang" -> {
+                if (!arg.equalsIgnoreCase("tr") && !arg.equalsIgnoreCase("en")) {
+                    reply(src, Lang.t("c.lang_usage"));
                     return;
                 }
-                cfg.distance = Math.max(3.0, Math.min(40.0, v));
-                cfg.save();
-                reply(src, "Uzaklık: " + cfg.distance);
+                cfg.setLanguage(arg);
+                reply(src, Lang.t("c.lang_set"));
             }
             case "offset" -> {
-                Integer v = parseInt(arg);
-                if (v == null) {
-                    reply(src, "Kullanım: /sbridge offset <ms> (+ erkene alır, - geciktirir)");
+                Integer ms = parseInt(arg);
+                if (ms == null) {
+                    reply(src, Lang.t("c.offset_usage"));
                     return;
                 }
-                cfg.offsetMs = v;
+                cfg.offsetMs = Math.max(-5000, Math.min(5000, ms));
                 cfg.save();
-                reply(src, "Söz kaydırma: " + v + " ms");
+                reply(src, Lang.f("c.offset_set", cfg.offsetMs));
             }
-            case "fonts" -> reply(src, "Fontlar:\n" + String.join("\n", cfg.fonts)
-                + "\n(config/spotifybridge.json içinde düzenle; kendi fontunu resource pack ile ekleyebilirsin)");
-            default -> reply(src, help());
+            case "fonts" -> reply(src, Lang.t("c.fonts") + "\nmixed\n" + String.join("\n", cfg.fonts));
+            default -> reply(src, Lang.t("c.help"));
         }
+    }
+
+    // ---- durum / kontrol ----
+
+    private static void status(FabricClientCommandSource src) {
+        StringBuilder sb = new StringBuilder(Lang.f("c.status", BridgeState.statusText()));
+        Models.Track t = BridgeState.realTrack;
+        Models.Lyrics l = BridgeState.realLyrics;
+        if (t != null) sb.append('\n').append(Lang.f("c.status_track", t.artist(), t.title()));
+        if (l != null) sb.append('\n').append(Lang.f("c.status_lyrics", l.status(), l.lines().size()));
+        if (!BridgeState.testResult.isEmpty()) sb.append('\n').append(BridgeState.testResult);
+        reply(src, sb.toString());
     }
 
     private static void control(FabricClientCommandSource src, String action, long posMs) {
         if (!BridgeClient.sendCommand(action, posMs)) {
-            reply(src, "Bağlı değil. Durum: " + BridgeState.status);
+            reply(src, Lang.f("c.notconn", BridgeState.statusText()));
         }
     }
 
-    private static void setChoice(FabricClientCommandSource src, String arg, String[] allowed,
-                                  java.util.function.Consumer<String> setter, String name) {
-        String v = arg.toLowerCase(Locale.ROOT);
-        for (String s : allowed) {
-            if (s.equals(v)) {
-                setter.accept(v);
-                Config.get().save();
-                reply(src, name + ": " + v);
+    // ---- ayarlar: /sb set, /sb get ----
+
+    private static Field field(String name) {
+        for (Field f : Visual.class.getFields()) {
+            if (!Modifier.isStatic(f.getModifiers()) && f.getName().equalsIgnoreCase(name)) return f;
+        }
+        return null;
+    }
+
+    private static void set(FabricClientCommandSource src, String arg) {
+        String[] p = arg.split("\\s+", 2);
+        if (p.length < 2 || p[0].isEmpty() || p[1].isBlank()) {
+            reply(src, Lang.t("c.set_usage"));
+            return;
+        }
+        Field f = field(p[0]);
+        if (f == null) {
+            reply(src, Lang.f("c.unknown_key", p[0]));
+            return;
+        }
+        String key = f.getName();
+        String val = p[1].trim();
+        Config cfg = Config.get();
+        Visual v = cfg.v;
+        try {
+            Class<?> type = f.getType();
+            if (type == boolean.class) {
+                Boolean b = parseBool(val);
+                if (b == null) {
+                    reply(src, Lang.f("c.set_bad", val));
+                    return;
+                }
+                f.setBoolean(v, b);
+            } else if (type == int.class) {
+                Integer n = parseInt(val);
+                if (n == null) {
+                    reply(src, Lang.f("c.set_bad", val));
+                    return;
+                }
+                f.setInt(v, n);
+            } else if (type == double.class) {
+                Double d = parseDouble(val);
+                if (d == null) {
+                    reply(src, Lang.f("c.set_bad", val));
+                    return;
+                }
+                f.setDouble(v, d);
+            } else {
+                String s = val;
+                List<String> choices = Visual.CHOICES.get(key);
+                if (choices != null) {
+                    s = s.toLowerCase(Locale.ROOT);
+                    if (!choices.contains(s)) {
+                        reply(src, Lang.f("c.set_choices", String.join(", ", choices)));
+                        return;
+                    }
+                } else if (Visual.HEX_KEYS.contains(key)) {
+                    boolean autoOk = key.equals("borderColor") && s.equalsIgnoreCase("auto");
+                    if (autoOk) {
+                        s = "auto";
+                    } else if (Colors.isHex(s)) {
+                        s = Colors.hex(Colors.parseHex(s, 0));
+                    } else {
+                        reply(src, Lang.f("c.set_bad", val));
+                        return;
+                    }
+                }
+                f.set(v, s);
+            }
+        } catch (IllegalAccessException e) {
+            reply(src, Lang.f("c.set_bad", val));
+            return;
+        }
+        v.clamp();
+        cfg.profile = "custom";
+        if (Visual.LAYOUT_KEYS.contains(key)) Config.touchLayout();
+        cfg.save();
+        reply(src, Lang.f("c.set_ok", key, valueOf(f, v)));
+    }
+
+    private static void get(FabricClientCommandSource src, String arg) {
+        Visual v = Config.get().v;
+        if (!arg.isEmpty()) {
+            Field f = field(arg);
+            if (f == null) {
+                reply(src, Lang.f("c.unknown_key", arg));
                 return;
             }
+            reply(src, Lang.f("c.set_ok", f.getName(), valueOf(f, v)));
+            return;
         }
-        reply(src, "Kullanım: /sbridge " + name + " " + String.join("|", allowed));
+        List<String> parts = new ArrayList<>();
+        for (Field f : Visual.class.getFields()) {
+            if (!Modifier.isStatic(f.getModifiers())) parts.add(f.getName() + "=" + valueOf(f, v));
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.size(); i++) {
+            sb.append(parts.get(i)).append(i % 3 == 2 ? "\n" : "  ");
+        }
+        reply(src, sb.toString().trim());
     }
 
-    private static boolean toggle(FabricClientCommandSource src, String arg, String label, boolean current, Config cfg) {
-        boolean v = switch (arg.toLowerCase(Locale.ROOT)) {
-            case "on", "aç", "ac", "1", "true" -> true;
-            case "off", "kapat", "0", "false" -> false;
-            default -> !current;
-        };
+    private static String valueOf(Field f, Visual v) {
+        try {
+            return String.valueOf(f.get(v));
+        } catch (IllegalAccessException e) {
+            return "?";
+        }
+    }
+
+    // ---- profiller ----
+
+    private static void profile(FabricClientCommandSource src, String arg) {
+        Config cfg = Config.get();
+        String name = arg.toLowerCase(Locale.ROOT);
+        Visual nv = Profiles.builtin(name);
+        String shown = name;
+        if (nv == null && name.matches("[1-3]")) {
+            int slot = Integer.parseInt(name);
+            Visual sv = cfg.slots[slot - 1];
+            if (sv == null) {
+                reply(src, Lang.f("c.slot_empty", slot));
+                return;
+            }
+            nv = sv;
+            shown = "custom " + slot;
+        }
+        if (nv == null) {
+            reply(src, Lang.t("c.profile_bad"));
+            return;
+        }
+        cfg.applyVisual(nv, name);
+        reply(src, Lang.f("c.profile_applied", shown));
+    }
+
+    private static void saveSlot(FabricClientCommandSource src, String arg) {
+        if (!arg.matches("[1-3]")) {
+            reply(src, Lang.t("c.slot_usage"));
+            return;
+        }
+        int slot = Integer.parseInt(arg);
+        Config cfg = Config.get();
+        cfg.slots[slot - 1] = cfg.v.copy();
         cfg.save();
-        reply(src, label + ": " + (v ? "açık" : "kapalı"));
-        return v;
+        reply(src, Lang.f("c.slot_saved", slot));
+    }
+
+    // ---- demo ----
+
+    private static void demo(FabricClientCommandSource src, String arg) {
+        if (arg.equalsIgnoreCase("off") || (Demo.active() && arg.isEmpty())) {
+            Demo.stop();
+            reply(src, Lang.t("c.demo_off"));
+            return;
+        }
+        Integer sec = arg.isEmpty() ? Integer.valueOf(60) : parseInt(arg);
+        if (sec == null || sec < 5) sec = 60;
+        Demo.start(sec * 1000L);
+        reply(src, Lang.f("c.demo_on", sec));
+    }
+
+    // ---- ayrıştırma ----
+
+    private static Boolean parseBool(String s) {
+        return switch (s.toLowerCase(Locale.ROOT)) {
+            case "true", "on", "1", "yes", "aç", "ac", "evet" -> Boolean.TRUE;
+            case "false", "off", "0", "no", "kapat", "hayır", "hayir" -> Boolean.FALSE;
+            default -> null;
+        };
     }
 
     private static Integer parseInt(String s) {
@@ -170,11 +320,5 @@ final class Commands {
 
     private static void reply(FabricClientCommandSource src, String msg) {
         src.sendFeedback(Component.literal(msg));
-    }
-
-    private static String help() {
-        return "Spotify Bridge: /sb token <t> | connect | disconnect | status | play | pause | next | prev | seek <sn>\n"
-            + "Görünüm: hud <off|card|pill|both> | layout <auto|scatter|stack> | lyrics | glow | seethrough | caps\n"
-            + "Ayar: scale <x> | dist <x> | offset <ms> | fonts";
     }
 }
