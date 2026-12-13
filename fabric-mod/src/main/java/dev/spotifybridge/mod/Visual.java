@@ -28,8 +28,13 @@ public final class Visual {
     public boolean animFloat = true;
 
     // renk
-    public String colorMode = "manual";
+    /** auto: arka plan parlaklığına göre açık/koyu, manual: textColor, rgb: gökkuşağı. */
+    public String colorMode = "auto";
     public String textColor = "FFFFFF";
+    /** Otomatik modda karanlık arka planda kullanılan renk. */
+    public String autoLight = "FFFFFF";
+    /** Otomatik modda aydınlık arka planda kullanılan renk. */
+    public String autoDark = "14141C";
     public double rgbSpeed = 1.0;
 
     // efektler
@@ -46,6 +51,14 @@ public final class Visual {
     public String backdrop = "off";
     public int backdropOpacity = 40;
 
+    // gökyüzü
+    public boolean sky = false;
+    public int skyStrength = 60;
+    /** true: gündüz/gece renkleri arasında yumuşak geçiş; false: hep skyDay. */
+    public boolean skyAuto = true;
+    public String skyDay = "6FB7FF";
+    public String skyNight = "0B1030";
+
     // performans
     public int maxWords = 40;
     public boolean lowPower = false;
@@ -55,14 +68,14 @@ public final class Visual {
         "hud", List.of("off", "card", "pill", "both"),
         "layout", List.of("auto", "scatter", "stack"),
         "weight", List.of("auto", "normal", "bold"),
-        "colorMode", List.of("manual", "rgb"),
+        "colorMode", List.of("auto", "manual", "rgb"),
         "glowColorMode", List.of("accent", "text", "manual"),
         "glowQuality", List.of("low", "high"),
         "backdrop", List.of("off", "dark", "light", "accent")
     );
 
     /** Onaltılık renk alan ayarlar (borderColor ayrıca "auto" olabilir). */
-    public static final Set<String> HEX_KEYS = Set.of("textColor", "glowColor", "borderColor");
+    public static final Set<String> HEX_KEYS = Set.of("textColor", "glowColor", "borderColor", "autoLight", "autoDark", "skyDay", "skyNight");
 
     /** Değişince kelime yerleşimini yeniden planlamayı gerektiren ayarlar. */
     public static final Set<String> LAYOUT_KEYS = Set.of(
@@ -97,6 +110,10 @@ public final class Visual {
         if (font == null || font.isBlank()) font = "mixed";
         if (!Colors.isHex(textColor)) textColor = d.textColor;
         if (!Colors.isHex(glowColor)) glowColor = d.glowColor;
+        if (!Colors.isHex(autoLight)) autoLight = d.autoLight;
+        if (!Colors.isHex(autoDark)) autoDark = d.autoDark;
+        if (!Colors.isHex(skyDay)) skyDay = d.skyDay;
+        if (!Colors.isHex(skyNight)) skyNight = d.skyNight;
         if (!"auto".equals(borderColor) && !Colors.isHex(borderColor)) borderColor = "auto";
 
         distance = range(distance, 4.0, 24.0);
@@ -111,6 +128,7 @@ public final class Visual {
         glowSize = range(glowSize, 0.5, 4.0);
         borderWidth = range(borderWidth, 0.5, 2.0);
         backdropOpacity = (int) range(backdropOpacity, 0, 80);
+        skyStrength = (int) range(skyStrength, 0, 100);
         maxWords = (int) range(maxWords, 8, 80);
         return this;
     }

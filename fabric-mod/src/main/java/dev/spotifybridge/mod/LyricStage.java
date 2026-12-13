@@ -6,9 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -100,16 +98,9 @@ public final class LyricStage {
         long fadeIn = Math.max(60L, (long) (FADE_IN_MS / speed));
         long fadeOut = Math.max(80L, (long) (FADE_OUT_MS / speed));
 
-        int manual = Colors.parseHex(v.textColor, 0xFFFFFF);
-        int glowManual = Colors.parseHex(v.glowColor, 0x8A5CF6);
         int accent = BridgeState.accent();
-        int backdropRgb = switch (v.backdrop) {
-            case "light" -> 0xFFFFFF;
-            case "accent" -> accent;
-            default -> 0x000000;
-        };
-        boolean borderAuto = v.borderColor.equals("auto");
-        int borderManual = Colors.parseHex(v.borderColor, 0x000000);
+        int backdropRgb = TextColors.backdrop(v, accent);
+        float bright = SkyProbe.brightness(); // otomatik yazı rengi için arka plan parlaklığı (yumuşatılmış)
 
         PoseStack pose = new PoseStack();
         long now = System.currentTimeMillis();
@@ -136,9 +127,7 @@ public final class LyricStage {
                 float s = (float) (BASE * v.scale * ch.sizeMul * pop);
 
                 // renkler
-                int textRgb = v.colorMode.equals("rgb")
-                    ? Colors.hsv((float) ((now / 1000.0 * v.rgbSpeed * 0.2 + ch.hue) % 1.0), 0.65f, 1f)
-                    : manual;
+                int textRgb = TextColors.text(v, bright, now, ch.hue);
 
                 pose.pushPose();
                 pose.translate(ch.ax - cx, ch.ay + bob - cy, ch.az - cz);
@@ -153,12 +142,8 @@ public final class LyricStage {
 
                 if (layered) {
                     if (v.glow) {
-                        int glowRgb = switch (v.glowColorMode) {
-                            case "text" -> textRgb;
-                            case "manual" -> glowManual;
-                            default -> accent;
-                        };
-                        float ga = baseA * (0.10f + 0.45f * v.glowIntensity / 100f);
+                        int glowRgb = TextColors.glow(v, textRgb, accent);
+                        float ga = baseA * TextColors.glowAlpha(v);
                         int gcol = Colors.argb(ga, glowRgb);
                         if ((gcol >>> 24) >= 8) {
                             for (int k = high ? 0 : 4; k < 8; k++) {
@@ -168,7 +153,7 @@ public final class LyricStage {
                         }
                     }
                     if (v.border) {
-                        int brgb = borderAuto ? Colors.contrast(textRgb) : borderManual;
+                        int brgb = TextColors.border(v, textRgb);
                         int bcol = Colors.argb(baseA, brgb);
                         for (int k = 0; k < 8; k++) {
                             queue.submitText(pose, x + (float) (DX[k] * v.borderWidth), y + (float) (DY[k] * v.borderWidth),
@@ -244,7 +229,7 @@ public final class LyricStage {
         int cum = 0;
         for (int k = 0; k < words.length; k++) {
             String w = words[k];
-            Component comp = Component.literal(w).withStyle(pickStyle(v, rng));
+            Component comp = Component.literal(w).withStyle(FontStyles.pick(v, rng));
             float widthPx = font.width(comp);
 
             float mul = 0.85f + rng.nextFloat() * 0.55f;
@@ -281,7 +266,7 @@ public final class LyricStage {
         float[] preset = rows == 3 ? new float[]{0.9f, 1.15f, 1.55f}
             : rows == 2 ? new float[]{1.0f, 1.45f} : new float[]{1.5f};
 
-        Style style = pickStyle(v, rng); // tüm sıralar aynı fontta
+        Style style = FontStyles.pick(v, rng); // tüm sıralar aynı fontta
         int n = rowText.length;
         Component[] comps = new Component[n];
         float[] widthPx = new float[n];
@@ -382,34 +367,6 @@ public final class LyricStage {
             }
         }
         return best;
-    }
-
-    private static Style pickStyle(Visual v, Random rng) {
-        Config cfg = Config.get();
-        String spec = v.font.equals("mixed") ? cfg.fonts.get(rng.nextInt(cfg.fonts.size())) : v.font;
-        String[] parts = spec.split("\\|");
-        String id = parts[0].trim();
-        int colon = id.indexOf(':');
-        String ns = colon > 0 ? id.substring(0, colon) : "minecraft";
-        String path = colon > 0 ? id.substring(colon + 1) : id;
-        Style st;
-        try {
-            st = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath(ns, path)));
-        } catch (RuntimeException e) {
-            st = Style.EMPTY; // geçersiz font adı: varsayılan font
-        }
-        boolean bold = false;
-        boolean italic = false;
-        for (int i = 1; i < parts.length; i++) {
-            String flag = parts[i].trim();
-            if (flag.equalsIgnoreCase("bold")) bold = true;
-            else if (flag.equalsIgnoreCase("italic")) italic = true;
-        }
-        if (v.weight.equals("bold")) bold = true;
-        if (v.weight.equals("normal")) bold = false;
-        if (bold) st = st.withBold(true);
-        if (italic) st = st.withItalic(true);
-        return st;
     }
 
     // ---- küçük yardımcılar ----

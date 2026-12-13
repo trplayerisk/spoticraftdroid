@@ -38,6 +38,31 @@ Repoya push edince `Actions > build` çalışır, iki dosya üretir:
 /sb set backdrop dark
 /sb profile cinematic
 ```
+### Yazı rengi: otomatik / manuel / RGB
+```
+/sb set colorMode auto        # arka plan parlaklığına göre açık/koyu (varsayılan)
+/sb set colorMode manual      # her zaman textColor
+/sb set colorMode rgb         # gökkuşağı
+/sb set textColor FF4D4D      # manuel renk (HEX)
+/sb set autoLight FFFFFF      # otomatik modda karanlık arka planda kullanılan renk
+/sb set autoDark 14141C       # otomatik modda aydınlık arka planda kullanılan renk
+/sb set glowColorMode manual  # glow rengi yazıdan ayrı: accent | text | manual
+/sb set glowColor FF3B7A
+/sb set borderColor 000000    # veya auto
+```
+Otomatik mod, ekranda görünen gökyüzü renginin parlaklığını ölçer (gündüz/gece/hava durumu/biyom), oyuncu
+mağaradaysa veya Nether/End'deyse arka planı karanlık sayar. Geçişler yumuşaktır. `/sb status` anlık değeri gösterir.
+
+### Gökyüzü rengi
+```
+/sb set sky true              # aç
+/sb set skyStrength 70        # 0-100: orijinal ile hedef renk arasındaki karışım
+/sb set skyAuto true          # gündüz/gece renkleri arasında yumuşak geçiş
+/sb set skyDay 6FB7FF
+/sb set skyNight 0B1030
+```
+Yalnızca Overworld'de çalışır. Gökyüzü kubbesinin rengini değiştirir; ufuktaki sis rengi vanilla kalır.
+
 `/sb get` bütün ayar adlarını ve değerlerini gösterir. Değerler config/spotifybridge.json dosyasına kaydedilir.
 
 ## Fontlar

@@ -98,15 +98,25 @@ public final class Lang {
         a("c.status_track", "Şarkı: %s — %s", "Track: %s — %s");
         a("c.status_lyrics", "Söz: %s (%d satır)", "Lyrics: %s (%d lines)");
         a("c.fonts", "Fontlar (/sb set font <ad> veya mixed):", "Fonts (/sb set font <name> or mixed):");
+        a("c.brightness", "Arka plan parlaklığı: %d%%  →  otomatik yazı: %s", "Background brightness: %d%%  →  auto text: %s");
+        a("c.auto_light", "açık", "light");
+        a("c.auto_dark", "koyu", "dark");
+        a("c.sky_state", "Gökyüzü rengi: %s (güç %d%%)", "Sky color: %s (strength %d%%)");
+        a("c.sky_on", "açık", "on");
+        a("c.sky_off", "kapalı", "off");
         a("c.help",
             "/sb token <t> | connect | disconnect | status | test\n"
                 + "/sb play | pause | next | prev | seek <sn>\n"
                 + "/sb set <ayar> <değer> | get [ayar] | profile <ad|1-3> | save <1-3> | reset\n"
-                + "/sb demo [sn|off] | lang <tr|en> | offset <ms> | fonts",
+                + "/sb demo [sn|off] | lang <tr|en> | offset <ms> | fonts\n"
+                + "renk: /sb set colorMode <auto|manual|rgb> | textColor <hex> | autoLight <hex> | autoDark <hex>\n"
+                + "gökyüzü: /sb set sky true | skyStrength <0-100> | skyAuto <true|false> | skyDay <hex> | skyNight <hex>",
             "/sb token <t> | connect | disconnect | status | test\n"
                 + "/sb play | pause | next | prev | seek <s>\n"
                 + "/sb set <setting> <value> | get [setting] | profile <name|1-3> | save <1-3> | reset\n"
-                + "/sb demo [s|off] | lang <tr|en> | offset <ms> | fonts");
+                + "/sb demo [s|off] | lang <tr|en> | offset <ms> | fonts\n"
+                + "color: /sb set colorMode <auto|manual|rgb> | textColor <hex> | autoLight <hex> | autoDark <hex>\n"
+                + "sky: /sb set sky true | skyStrength <0-100> | skyAuto <true|false> | skyDay <hex> | skyNight <hex>");
 
         // demo söz satırları (12 satır)
         String[] dtr = {"Önizlemeye hoş geldin", "Sözler etrafında havada uçuşur", "Font, renk ve parlama seç",

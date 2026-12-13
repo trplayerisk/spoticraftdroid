@@ -122,6 +122,13 @@ final class Commands {
         if (t != null) sb.append('\n').append(Lang.f("c.status_track", t.artist(), t.title()));
         if (l != null) sb.append('\n').append(Lang.f("c.status_lyrics", l.status(), l.lines().size()));
         if (!BridgeState.testResult.isEmpty()) sb.append('\n').append(BridgeState.testResult);
+        Visual v = Config.get().v;
+        int pct = Math.round(SkyProbe.brightness() * 100f);
+        boolean darkText = Colors.luminance(TextColors.text(v, SkyProbe.brightness(), 0L, 0f)) < 0.5;
+        if (v.colorMode.equals("auto")) {
+            sb.append('\n').append(Lang.f("c.brightness", pct, Lang.t(darkText ? "c.auto_dark" : "c.auto_light")));
+        }
+        sb.append('\n').append(Lang.f("c.sky_state", Lang.t(v.sky ? "c.sky_on" : "c.sky_off"), v.skyStrength));
         reply(src, sb.toString());
     }
 

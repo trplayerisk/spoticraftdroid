@@ -20,6 +20,12 @@ public final class SpotifyBridgeClient implements ClientModInitializer {
 
         WorldRenderEvents.AFTER_ENTITIES.register(LyricStage::render);
 
+        // Gökyüzü rengi + arka plan parlaklığı: çizim durumu çıkarıldıktan sonra, çizimden önce.
+        WorldRenderEvents.END_EXTRACTION.register(ctx -> {
+            var sky = ctx.worldState().skyRenderState;
+            sky.skyColor = SkyProbe.process(sky.skyColor);
+        });
+
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> Commands.register(dispatcher));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> BridgeClient.stop());
 

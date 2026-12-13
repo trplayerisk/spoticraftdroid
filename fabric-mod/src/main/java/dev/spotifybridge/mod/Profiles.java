@@ -57,6 +57,8 @@ public final class Profiles {
             case "classic" -> {
                 v.font = "minecraft:default|bold";
                 v.layout = "scatter";
+                v.colorMode = "manual";
+                v.textColor = "FFFFFF";
                 v.border = true;
                 v.borderWidth = 1.0;
                 v.borderColor = "auto";
