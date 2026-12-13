@@ -1,37 +1,31 @@
 ---
-
 name: Bug Report
-about: Report a bug or unexpected behavior in SpotiCraftDroid
+about: Report a bug in SpotiCraftDroid
 title: "[BUG] "
 labels: bug
 assignees: ''
+---
 
-🐛 Describe the bug
-
+## 🐛 Describe the bug
 What happened?
 
-📱 Device Information
-
+## 📱 Device Information
 - Android Device:
 - Android Version:
 - Minecraft Version:
-- Fabric Loader Version:
+- Fabric Loader:
 - Launcher:
 
-🔄 Steps to reproduce
+## 🔄 Steps to reproduce
+1.
+2.
+3.
 
-1. 
-2. 
-3. 
-
-✅ Expected behavior
-
+## ✅ Expected behavior
 What should have happened?
 
-📸 Screenshots / Crash Logs
+## 📸 Screenshots / Logs
+Attach screenshots or crash logs.
 
-Attach screenshots or crash logs if available.
-
-ℹ️ Additional information
-
-Anything else we should know?
+## ℹ️ Additional information
+Anything else?
