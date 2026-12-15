@@ -1,72 +1,70 @@
-# Spotify Bridge
+🎵 SpotiCraftDroid
 
-    android-app/   Kotlin Android uygulaması: Spotify MediaSession'ını okur, sözleri LRCLIB'den çeker,
-                   127.0.0.1'de WebSocket sunucusu açar.
-    fabric-mod/    Minecraft 1.21.11 Fabric modu (yalnızca istemci): HUD kartı + havada uçan sözler.
-    protocol/      PROTOCOL.md: iki taraf arasındaki sözleşme.
+Bring Spotify lyrics directly into your Minecraft world!
 
-Kodlar birbirinden bağımsızdır; ortak olan tek şey protokol belgesidir.
+SpotiCraftDroid connects Spotify to Minecraft and displays synchronized, floating song lyrics inside your game.
 
-## Derleme (GitHub Actions)
-Repoya push edince `Actions > build` çalışır, iki dosya üretir:
-- `spotify-bridge-apk` → `app-debug.apk`
-- `spotify-bridge-mod-jar` → `spotify-bridge-mod-0.1.0.jar`
+⚠️ IMPORTANT: ANDROID APK REQUIRED
 
-## Kurulum
-1. APK'yı kur (eski sürüm varsa önce kaldır: debug imzası her derlemede değişir).
-   Uygulamada: Bildirim erişimi → aç, Pil kısıtlaması → kaldır, Köprüyü başlat. Token'ı kopyala.
-2. Jar'ı Pojav'daki Minecraft 1.21.11 Fabric profilinin `mods` klasörüne at (Fabric API de gerekli).
-3. Oyunda sohbete yaz: `/sb token <kopyaladığın token>`
-4. Spotify'dan şarkı çal. `/sb status` ile durumu gör.
+You MUST install both the Android APK and the Minecraft Fabric mod.
 
-## Mod komutları (/sb ...)  [menü Bölüm 3'te gelecek, o zamana kadar ayarlar komutla]
-- Bağlantı: `token <t>`, `connect`, `disconnect`, `status`, `test`
-- Kontrol: `play`, `pause`, `next`, `prev`, `seek <sn>`
-- Ayar: `set <ayar> <değer>`, `get [ayar]`, `offset <ms>`, `lang <tr|en>`, `reset`
-- Profil: `profile <minimal|rgb|cinematic|classic|1|2|3>`, `save <1-3>` (kendi profilin)
-- Önizleme: `demo [sn|off]` (gerçek bağlantıdan bağımsız örnek sözler)
+The Minecraft mod alone is NOT enough to make SpotiCraftDroid work.
 
-Örnekler:
-```
-/sb set glow true
-/sb set glowIntensity 70
-/sb set glowColorMode manual
-/sb set glowColor FF3B7A
-/sb set textColor 101018
-/sb set colorMode rgb
-/sb set border true
-/sb set backdrop dark
-/sb profile cinematic
-```
-### Yazı rengi: otomatik / manuel / RGB
-```
-/sb set colorMode auto        # arka plan parlaklığına göre açık/koyu (varsayılan)
-/sb set colorMode manual      # her zaman textColor
-/sb set colorMode rgb         # gökkuşağı
-/sb set textColor FF4D4D      # manuel renk (HEX)
-/sb set autoLight FFFFFF      # otomatik modda karanlık arka planda kullanılan renk
-/sb set autoDark 14141C       # otomatik modda aydınlık arka planda kullanılan renk
-/sb set glowColorMode manual  # glow rengi yazıdan ayrı: accent | text | manual
-/sb set glowColor FF3B7A
-/sb set borderColor 000000    # veya auto
-```
-Otomatik mod, ekranda görünen gökyüzü renginin parlaklığını ölçer (gündüz/gece/hava durumu/biyom), oyuncu
-mağaradaysa veya Nether/End'deyse arka planı karanlık sayar. Geçişler yumuşaktır. `/sb status` anlık değeri gösterir.
+✨ Features
 
-### Gökyüzü rengi
-```
-/sb set sky true              # aç
-/sb set skyStrength 70        # 0-100: orijinal ile hedef renk arasındaki karışım
-/sb set skyAuto true          # gündüz/gece renkleri arasında yumuşak geçiş
-/sb set skyDay 6FB7FF
-/sb set skyNight 0B1030
-```
-Yalnızca Overworld'de çalışır. Gökyüzü kubbesinin rengini değiştirir; ufuktaki sis rengi vanilla kalır.
+- Spotify integration
+- Real-time synchronized lyrics
+- Floating lyrics inside Minecraft
+- Android app-to-game connection
+- Customizable lyric appearance
+- Designed for mobile Minecraft players
 
-`/sb get` bütün ayar adlarını ve değerlerini gösterir. Değerler config/spotifybridge.json dosyasına kaydedilir.
+📋 Requirements
 
-## Fontlar
-`config/spotifybridge.json` içindeki `fonts` listesi. Dahili: Poppins Bold/Bold Italic, Anton, Archivo Black
-(SIL OFL), DejaVu Serif Bold Italic ve Minecraft'ın kendi fontu. Lisanslar: `assets/spotifybridge/licenses/`.
-Kendi fontunu eklemek için resource pack'te `assets/<ad>/font/<ad>.json` (ttf sağlayıcılı) yaz,
-listeye `<ad>:<ad>` ekle.
+- Minecraft 1.21.11
+- Fabric Loader
+- Java 21
+- SpotiCraftDroid Android APK
+- Spotify
+
+📥 Downloads
+
+Download| Link
+Android APK| "Download APK" (APK_LINK_HERE)
+Fabric Mod| "Download Mod" (MOD_LINK_HERE)
+Modrinth| "View on Modrinth" (MODRINTH_LINK_HERE)
+CurseForge| "View on CurseForge" (CURSEFORGE_LINK_HERE)
+
+🔧 Installation
+
+1. Download and install the Android APK.
+2. Download the Fabric mod.
+3. Put the ".jar" file into your Minecraft "mods" folder.
+4. Open the Android app and follow its connection instructions.
+5. Launch Minecraft and enjoy your Spotify lyrics!
+
+🎮 Supported Launchers
+
+Designed for Android Minecraft players, including:
+
+- PojavLauncher
+- Zalith Launcher
+
+🐛 Bug Reports
+
+Found a bug or synchronization issue?
+
+"Report a Bug" (GITHUB_ISSUES_LINK_HERE)
+
+Please include your Minecraft version, launcher, and a description of the issue.
+
+👨‍💻 Developer
+
+Created by trplayerisk.
+
+GitHub Repository:
+https://github.com/trplayerisk/SpotiCraftDroid
+
+---
+
+SpotiCraftDroid is an independent project and is not affiliated with, endorsed by, or officially connected to Spotify or Mojang.
