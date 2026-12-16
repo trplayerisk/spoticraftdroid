@@ -4,7 +4,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 import java.lang.reflect.Field;
@@ -47,12 +46,6 @@ final class Commands {
             case "disconnect" -> {
                 BridgeClient.stop();
                 reply(src, Lang.t("c.disconnected"));
-            }
-            case "menu" -> {
-                reply(src, Lang.t("c.menu"));
-                Minecraft mc = Minecraft.getInstance();
-                // sohbet ekranı kapandıktan sonra aç
-                mc.execute(() -> mc.setScreen(new SettingsScreen(null)));
             }
             case "test" -> {
                 BridgeClient.test();

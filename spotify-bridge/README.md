@@ -19,15 +19,6 @@ Repoya push edince `Actions > build` çalışır, iki dosya üretir:
 3. Oyunda sohbete yaz: `/sb token <kopyaladığın token>`
 4. Spotify'dan şarkı çal. `/sb status` ile durumu gör.
 
-## Ayarlar menüsü (2B-1)
-Oyunda sohbete `/sb menu` yaz. (Duraklatma menüsü düğmesi ve Mod Menu ile açma 2B-2'de gelecek.)
-- **8 sekme:** Bağlantı, Görünüm, Yazı, Renk, Efekt, Gökyüzü, Profil, Sistem. Her ayarın altında ne işe yaradığı yazar.
-- **Canlı önizleme şeridi** (üstte): yazı, renk, glow, kenarlık ve plaka ayarlarının sonucunu anında gösterir; Gündüz/Gece düğmesiyle otomatik rengi dene.
-- **Renk sekmesi:** Otomatik / Manuel / RGB modu, düzenlenen renk seçimi (yazı, otomatik açık/koyu, glow, kenarlık, gökyüzü gündüz/gece), R-G-B kaydırıcıları, HEX kutusu, hazır renkler.
-- **Menü açıkken** örnek sözler (demo) dünyada gösterilir; gerçek bağlantı verisine dokunulmaz. Menüyü kapattıktan sonra 15 sn daha görünür.
-- **Kaydırma:** içerik sığmazsa sağdaki ▲ ▼ düğmeleri (dokunmatik dostu).
-- Değişiklikler anında uygulanır, diske kaydedilir.
-
 ## Mod komutları (/sb ...)  [menü Bölüm 3'te gelecek, o zamana kadar ayarlar komutla]
 - Bağlantı: `token <t>`, `connect`, `disconnect`, `status`, `test`
 - Kontrol: `play`, `pause`, `next`, `prev`, `seek <sn>`
